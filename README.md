@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/xlzipx/clone-hero-chart-manager/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xlzipx/clone-hero-chart-manager?style=flat-square&label=release&color=2fd6c0" /></a>
+  <a href="https://github.com/xlzipx/clone-hero-chart-manager/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fchartmanager.app%2Fapi%2Fdownloads&style=flat-square" /></a>
   <a href="#install"><img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4d8cff?style=flat-square" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/xlzipx/clone-hero-chart-manager?style=flat-square&color=e15cf7" /></a>
   <a href="docs/building.md"><img alt="Built with Electron and React" src="https://img.shields.io/badge/built%20with-Electron%20%2B%20React-ff5257?style=flat-square" /></a>
