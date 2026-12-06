@@ -110,6 +110,8 @@ const VIRT_MIN = 120
 const VIRT_OVERSCAN = 8
 /** Otevřený nástroj knihovny (Setlists / Duplicates) — přežije přepnutí do hledání. */
 let lastTool: 'setlists' | 'duplicates' | null = null
+/** Pohled „All songs“: všechny písně knihovny v jednom plochém seznamu (issue #19, #21). */
+let lastFlat = false
 /** Historie procházení knihovny (složky a nástroje) pro Zpět / Vpřed — boční
  *  tlačítka myši nebo Alt+šipky, jako v prohlížeči. Přežije přepnutí do hledání. */
 const navHist: string[] = []
@@ -140,6 +142,7 @@ type Snap = {
 let snap: Snap | null = null
 let snapRootDirs: LibEntry[] = []
 let snapRootCounts: Record<string, number> = {}
+let snapRootSongs = 0
 const folderCountsCache = new Map<string, Record<string, number>>()
 /** Rozbité písně pod složkou (rekurzivně) — filtr „Broken songs“. */
 const brokenCache = new Map<string, LibEntry[]>()
@@ -202,6 +205,7 @@ export function LibraryView(): JSX.Element {
     if (last) {
       lastCwd = typeof last.cwd === 'string' ? last.cwd : ''
       lastTool = last.tool === 'setlists' || last.tool === 'duplicates' ? last.tool : null
+      lastFlat = !!last.allSongs && lastCwd === ''
       lastFiltersOpen = !!last.filtersOpen
       restoredPending = lastCwd !== ''
     }
@@ -222,6 +226,13 @@ export function LibraryView(): JSX.Element {
   // Další složky s charty mimo Songs (issue #8). Cesty v nich: `::id/…`.
   const [extFolders, setExtFolders] = useState<ExtraFolderInfo[]>(lastExtFolders)
   const [rootCounts, setRootCounts] = useState<Record<string, number>>(snapRootCounts)
+  // Písně přímo v kořeni Songs (mimo podsložky) — do celkového počtu u „All songs“.
+  const [rootSongs, setRootSongs] = useState(snapRootSongs)
+  const [flat, setFlatState] = useState(lastFlat)
+  const setFlat = (v: boolean): void => {
+    lastFlat = v
+    setFlatState(v)
+  }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -262,7 +273,7 @@ export function LibraryView(): JSX.Element {
   // Poloha = otevřený nástroj, nebo složka. Nová poloha se zapíše do historie,
   // pokud ji nezpůsobil právě krok Zpět / Vpřed (ten jen posune ukazatel).
   const navFromHistory = useRef(false)
-  const navKey = tool ? `tool:${tool}` : `dir:${cwd}`
+  const navKey = tool ? `tool:${tool}` : flat ? 'all' : `dir:${cwd}`
   useEffect(() => {
     if (navFromHistory.current) {
       navFromHistory.current = false
@@ -281,7 +292,10 @@ export function LibraryView(): JSX.Element {
     navFromHistory.current = true
     const key = navHist[to]
     if (key.startsWith('tool:')) setTool(key.slice(5) as 'setlists' | 'duplicates')
-    else {
+    else if (key === 'all') {
+      setTool(null)
+      void load('', false, true)
+    } else {
       setTool(null)
       void load(key.slice(4))
     }
@@ -369,6 +383,7 @@ export function LibraryView(): JSX.Element {
   useEffect(() => {
     snapRootDirs = rootDirs
     snapRootCounts = rootCounts
+    snapRootSongs = rootSongs
   }, [rootDirs, rootCounts])
   // Obnov scroll po návratu (před prvním vykreslením, ať neposkočí).
   useLayoutEffect(() => {
@@ -491,7 +506,10 @@ export function LibraryView(): JSX.Element {
       .catch(() => undefined)
     void window.api
       .libList('')
-      .then((r) => setRootDirs(r.entries.filter((e) => e.type === 'dir' && !e.isSong)))
+      .then((r) => {
+        setRootDirs(r.entries.filter((e) => e.type === 'dir' && !e.isSong))
+        setRootSongs(r.entries.filter((e) => e.type === 'dir' && e.isSong && !e.problem).length)
+      })
       .catch(() => setRootDirs([]))
     void window.api
       .libFolderCounts('')
@@ -499,7 +517,10 @@ export function LibraryView(): JSX.Element {
       .catch(() => undefined)
   }
 
-  const load = async (rel: string, keepSelection = false): Promise<void> => {
+  /** `flatMode`: true = „All songs“ (jen s rel ''), false = složka. Bez udání se při
+   *  obnovení téže složky (keepSelection) plochý pohled drží, jinak se opustí. */
+  const load = async (rel: string, keepSelection = false, flatMode?: boolean): Promise<void> => {
+    const nextFlat = rel === '' && (flatMode ?? (keepSelection && rel === lastCwd && lastFlat))
     const my = ++loadSeq.current
     setLoading(true)
     setError(null)
@@ -546,6 +567,7 @@ export function LibraryView(): JSX.Element {
       setInfos(nextInfos)
       lastCwd = res.path
       setCwd(res.path)
+      setFlat(nextFlat)
       setEntries(res.entries)
       if (!keepSelection) {
         setChecked(new Set())
@@ -578,6 +600,7 @@ export function LibraryView(): JSX.Element {
         }
         lastCwd = rel
         setCwd(rel)
+        setFlat(false)
         setEntries([])
       }
       setError(userMsg(e))
@@ -617,7 +640,7 @@ export function LibraryView(): JSX.Element {
     if (targets && targets.length) {
       setTool(null)
       void revealTarget(targets[0])
-    } else void load(lastCwd, initSnap !== null)
+    } else void load(lastCwd, initSnap !== null, lastFlat)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -690,9 +713,12 @@ export function LibraryView(): JSX.Element {
     !!fd.artist.trim() ||
     !!fd.album.trim() ||
     levelFilter
-  const songsDeepHere = metaFilter && songsDeep && songsDeep.path === cwd ? songsDeep.entries : null
+  const deepSongs = metaFilter || flat
+  const songsDeepHere = deepSongs && songsDeep && songsDeep.path === cwd ? songsDeep.entries : null
+  // „All songs“ se teprve načítá → neukazovat mezitím složky z kořene.
+  const flatPending = flat && !songsDeepHere && !fd.broken
   useEffect(() => {
-    if (!metaFilter) return
+    if (!deepSongs) return
     const my = loadSeq.current
     const path = cwd
     const hit = songsDeepCache.get(path)
@@ -718,8 +744,9 @@ export function LibraryView(): JSX.Element {
       .catch(() => undefined)
     // Znovu i po obnovení složky (`entries`), ať sedí po přesunu / smazání.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metaFilter, cwd, entries])
+  }, [deepSongs, cwd, entries])
   const items: Item[] = useMemo(() => {
+    if (flatPending) return []
     if (songsDeepHere && !fd.broken) {
       return songsDeepHere.map((e) => {
         const cut = e.name.lastIndexOf('/')
@@ -756,7 +783,7 @@ export function LibraryView(): JSX.Element {
         e.type === 'dir' ? (e.problem ? 'broken' : e.isSong ? 'song' : 'folder') : isSng ? 'song' : 'file'
       return { e, name: e.name, label: e.name, rel, kind, isSng }
     })
-  }, [entries, cwd, fd.broken, deep, songsDeepHere])
+  }, [entries, cwd, fd.broken, deep, songsDeepHere, flatPending])
 
   const activeFilterCount =
     filters.inst.length +
@@ -879,9 +906,9 @@ export function LibraryView(): JSX.Element {
   // Složka, nástroj a panel filtrů do configu → obnoví se po restartu.
   useEffect(() => {
     const prev = useStore.getState().config?.libraryLast
-    if (prev && prev.cwd === cwd && prev.tool === tool && prev.filtersOpen === filtersOpen) return
-    void saveConfig({ libraryLast: { cwd, tool, filtersOpen } })
-  }, [cwd, tool, filtersOpen, saveConfig])
+    if (prev && prev.cwd === cwd && prev.tool === tool && prev.filtersOpen === filtersOpen && !!prev.allSongs === flat) return
+    void saveConfig({ libraryLast: { cwd, tool, filtersOpen, allSongs: flat } })
+  }, [cwd, tool, filtersOpen, flat, saveConfig])
 
   // Řazení se ukládá do configu, takže vydrží přepnutí na Search i restart.
   const sortSaved = useRef(false)
@@ -1383,10 +1410,23 @@ export function LibraryView(): JSX.Element {
           <div className="lv__treelabel lv__treelabel--songs">Songs</div>
           <button
             type="button"
-            className={`lv__titem ${!tool && cwd === '' ? 'lv__titem--on' : ''}`}
+            className={`lv__titem ${!tool && flat ? 'lv__titem--on' : ''}`}
             onClick={() => {
               setTool(null)
-              void load('')
+              void load('', false, true)
+            }}
+            title="Every song in your library in one list"
+          >
+            <Icon name="note" size={15} className="lv__tfolder" />
+            <span className="lv__tname">All songs</span>
+            <span className="lv__tcount">{Object.values(rootCounts).reduce((a, b) => a + b, rootSongs) || ''}</span>
+          </button>
+          <button
+            type="button"
+            className={`lv__titem ${!tool && cwd === '' && !flat ? 'lv__titem--on' : ''}`}
+            onClick={() => {
+              setTool(null)
+              void load('', false, false)
             }}
           >
             <Icon name="folder" size={15} className="lv__tfolder" />
@@ -1445,7 +1485,7 @@ export function LibraryView(): JSX.Element {
             <button
               className="lib__btn lib__btn--icon"
               onClick={() => void load(segments.slice(0, -1).join('/'))}
-              disabled={!cwd || (inExt && segments.length === 1)}
+              disabled={(!cwd && !flat) || (inExt && segments.length === 1)}
               title="Up one folder"
             >
               <Icon name="chevronLeft" size={15} />
@@ -1454,6 +1494,14 @@ export function LibraryView(): JSX.Element {
               <button className="crumb" onClick={() => void load(inExt ? segments[0] : '')} title={extInfo?.path}>
                 <Icon name="folder" size={14} /> {inExt ? extInfo?.name ?? 'Folder' : 'Songs'}
               </button>
+              {flat ? (
+                <span className="crumb__wrap">
+                  <span className="crumb__sep">/</span>
+                  <button className="crumb" onClick={() => void load('', true, true)}>
+                    All songs
+                  </button>
+                </span>
+              ) : null}
               {segments.map((seg, i) => (inExt && i === 0 ? null :
                 <span key={i} className="crumb__wrap">
                   <span className="crumb__sep">/</span>
@@ -1873,7 +1921,7 @@ export function LibraryView(): JSX.Element {
             if (e.target === e.currentTarget && !e.ctrlKey && !e.metaKey && !e.shiftKey) setFocus(null)
           }}
         >
-          {loading && !entries.length ? (
+          {(loading && !entries.length) || flatPending ? (
             <div className="lib__empty">Loading…</div>
           ) : entries.length === 0 ? (
             <div className="lib__empty">This folder is empty. Right-click for New folder / Paste.</div>

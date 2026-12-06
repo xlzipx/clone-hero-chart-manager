@@ -381,7 +381,7 @@ export interface AppConfig {
   /** Poslední řazení v Library (klíč z nabídky řazení + směr), obnoví se po restartu. */
   librarySort: { key: string; dir: 1 | -1 }
   /** Poslední otevřená složka / nástroj Library a rozbalený panel filtrů, obnoví se po restartu. */
-  libraryLast: { cwd: string; tool: 'setlists' | 'duplicates' | null; filtersOpen: boolean } | null
+  libraryLast: { cwd: string; tool: 'setlists' | 'duplicates' | null; filtersOpen: boolean; allSongs?: boolean } | null
   /** Poslední poloha a velikost hlavního okna (DIP); null = výchozí uprostřed. */
   windowState: { x: number; y: number; width: number; height: number; maximized: boolean } | null
   /** Chart z Chorus Encore: 'folder' = rozbalit do složky písně (výchozí,
