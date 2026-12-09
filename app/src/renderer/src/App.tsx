@@ -126,7 +126,7 @@ export function App(): JSX.Element {
       }
       // stripTags: filtr musí matchovat čistý text, ne <color=…> značky.
       if (cf && !stripTags(song.charter ?? '').toLowerCase().includes(cf)) return false
-      if (af && (song.album ?? '').trim().toLowerCase() !== af) return false
+      if (af && !(song.album ?? '').toLowerCase().includes(af)) return false
       if (arf && !artistMatches(song.artist, artistFilter)) return false
       if (dr) {
         const t = song.updatedMs

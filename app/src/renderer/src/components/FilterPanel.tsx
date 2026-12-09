@@ -319,9 +319,11 @@ export function FilterPanel(): JSX.Element {
 
   const charter = useStore((s) => s.charterFilter)
   const artist = useStore((s) => s.artistFilter)
+  const album = useStore((s) => s.albumFilter)
   const reductions = useStore((s) => s.reductions)
   const setCharter = useStore((s) => s.setCharterFilter)
   const setArtist = useStore((s) => s.setArtistFilter)
+  const setAlbum = useStore((s) => s.setAlbumFilter)
   const setReductions = useStore((s) => s.setReductions)
   const levelFilter = useStore((s) => s.levelFilter)
   const setLevelFilter = useStore((s) => s.setLevelFilter)
@@ -462,10 +464,11 @@ export function FilterPanel(): JSX.Element {
             />
           </>
         )}
-        {/* Textová pole (žánr, charter, interpret) pohromadě vedle sebe. */}
+        {/* Textová pole (žánr, charter, interpret, album) pohromadě vedle sebe. */}
         {encoreOnly ? null : <GenreField value={one('genre')} onChange={set('genre')} />}
         <FilterText label="Charter" value={charter} placeholder="e.g. Chezy" onChange={setCharter} />
         <FilterText label="Artist" value={artist} placeholder="e.g. Foo Fighters" onChange={setArtist} />
+        <FilterText label="Album" value={album} placeholder="e.g. Nevermind" onChange={setAlbum} />
         {/* Redukce (Expert-only vs E/M/H/X) VEDLE Charter/Artist ve stejné
             řadě, ať panel neroste na výšku. Přepínače vypadají jako odznaky
             u řádku výsledků; klik na aktivní ho vypne. Trochu širší (dva

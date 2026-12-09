@@ -705,10 +705,11 @@ export function queryCatalog(q: CatalogQuery): SearchResponse {
   }
   const album = q.album?.trim()
   if (album) {
-    // Přesný název alba (klik na album ve výsledcích, vždy spolu s interpretem —
-    // stejně pojmenované album mívá víc kapel). Sloupec je COLLATE NOCASE.
-    where.push('(album = ? OR trim(album) = ?)')
-    args.push(q.album as string, album)
+    // Část názvu alba (pole Album ve filtrech i klik na album ve výsledcích —
+    // ten jde vždy spolu s interpretem, takže stejně pojmenovaná alba jiných
+    // kapel nepřibudou).
+    where.push(`album LIKE ? ESCAPE '\\'`)
+    args.push(likeArg(album))
   }
 
   // Obsažené obtížnosti. `levels` = „emhx" podmnožina; NULL = neznámé (to při

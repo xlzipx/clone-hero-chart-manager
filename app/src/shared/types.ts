@@ -259,7 +259,7 @@ export interface CatalogQuery {
   artist?: string
   /** Podřetězec jména chartera (case-insensitive, bez <color=…> tagů). */
   charter?: string
-  /** Přesný název alba (bez ohledu na velikost písmen). */
+  /** Podřetězec názvu alba (bez ohledu na velikost písmen). */
   album?: string
   /** Vybrané nástroje — každý musí být nacharovaný a v tier rozsahu. */
   instruments?: string[]
