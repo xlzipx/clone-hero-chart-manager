@@ -467,8 +467,8 @@ export function FilterPanel(): JSX.Element {
         {/* Textová pole (žánr, charter, interpret, album) pohromadě vedle sebe. */}
         {encoreOnly ? null : <GenreField value={one('genre')} onChange={set('genre')} />}
         <FilterText label="Charter" value={charter} placeholder="e.g. Chezy" onChange={setCharter} />
-        <FilterText label="Artist" value={artist} placeholder="e.g. Foo Fighters" onChange={setArtist} />
         <FilterText label="Album" value={album} placeholder="e.g. Nevermind" onChange={setAlbum} />
+        <FilterText label="Artist" value={artist} placeholder="e.g. Foo Fighters" onChange={setArtist} />
         {/* Redukce (Expert-only vs E/M/H/X) VEDLE Charter/Artist ve stejné
             řadě, ať panel neroste na výšku. Přepínače vypadají jako odznaky
             u řádku výsledků; klik na aktivní ho vypne. Trochu širší (dva
