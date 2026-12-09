@@ -5,8 +5,9 @@ import { basename, join, relative, resolve, sep } from 'path'
 import { getConfig } from './config'
 import { portableName } from '../../shared/foldertemplate'
 import { invalidateLibraryIndex } from './playlists'
+import { readSongMeta, stripRichTags } from './songmeta'
 import { renderFolderTemplate } from '../../shared/foldertemplate'
-import { songKey } from '../../shared/songid'
+import { songKey, titleWithTwoX } from '../../shared/songid'
 import type { SongResult } from '../../shared/types'
 
 const SONG_MARKERS = ['song.ini', 'notes.chart', 'notes.mid']
@@ -176,7 +177,7 @@ async function buildOwnedIndex(): Promise<Map<string, string[]>> {
     // Je to složka písně? (song.ini / notes.chart / notes.mid) → do podsložek už nelez.
     if (entries.some((e) => e.isFile() && SONG_MARKERS.includes(e.name.toLowerCase()))) {
       const meta = (await readIniMetaAsync(dir)) ?? splitName(basename(dir))
-      if (meta.title) add(normKey(meta.artist, meta.title), dir)
+      if (meta.title) add(normKey(meta.artist, titleWithTwoX(meta.title, basename(dir))), dir)
       return
     }
     for (const e of entries) {
@@ -310,6 +311,23 @@ function resolveTarget(song: SongResult, subfolder?: string): { songsDir: string
   return { songsDir, tpl }
 }
 
+/** Metadata pro šablonu složky ze `song.ini` písně (null = song.ini bez názvu). */
+async function songFromIni(folder: string, song: SongResult): Promise<SongResult | null> {
+  const m = await readSongMeta(folder)
+  const title = stripRichTags(m.name ?? '')
+  if (!title) return null
+  const year = parseInt(m.year ?? '', 10)
+  return {
+    ...song,
+    title,
+    artist: stripRichTags(m.artist ?? '') || 'Unknown artist',
+    album: stripRichTags(m.album ?? ''),
+    genre: stripRichTags(m.genre ?? ''),
+    year: Number.isFinite(year) ? year : null,
+    charter: stripRichTags(m.charter ?? '') || null
+  }
+}
+
 /**
  * Nainstaluje jednu nebo více písní z `sourceRoot` (rozbalený/zkonvertovaný obsah)
  * do knihovny. `subfolder` = volitelná cílová podsložka uvnitř Songs.
@@ -328,15 +346,24 @@ export async function install(
 
   if (folders.length > 0) {
     const single = folders.length === 1
+    // Přetažený soubor a písně z packu: `song` zná jen název souboru / celý pack,
+    // ne konkrétní píseň → šablonu plní song.ini nainstalované písně (#24).
+    const fromIni = single ? song.key.startsWith('local:') : true
     for (const folder of folders) {
-      // U jediné písně použij název ze šablony (výchozí = „Artist - Title"); u packu
-      // zachovej původní názvy — každá píseň v něm má vlastní metadata, která
-      // v `song` (= záznam celého packu) nemáme, takže by šablona informace zničila.
-      // Podsložky ze šablony (`tpl.dirs`) platí i pro packy — ty jsou už v `songsDir`.
-      const folderName = single
+      // U jediné písně z databáze název ze šablony podle katalogu; jinak ze song.ini.
+      // Když song.ini název nemá, u packu zůstane původní název složky.
+      let dir = songsDir
+      let folderName = single
         ? tpl.name
         : sanitize(folder.split(/[\\/]/).pop() || `${song.artist} - ${song.title}`)
-      const dest = uniqueDir(join(songsDir, folderName))
+      const meta = fromIni ? await songFromIni(folder, song) : null
+      if (meta) {
+        const t = resolveTarget(meta, subfolder)
+        dir = t.songsDir
+        folderName = t.tpl.name
+        if (!existsSync(dir)) await fsp.mkdir(dir, { recursive: true })
+      }
+      const dest = uniqueDir(join(dir, folderName))
       // Název rezervuj hned (synchronně) — při souběžném stahování by jinak dvě
       // úlohy se stejným názvem viděly volné místo a zkopírovaly se do jedné složky.
       mkdirSync(dest, { recursive: true })

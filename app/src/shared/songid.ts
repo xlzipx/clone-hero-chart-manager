@@ -33,12 +33,34 @@ export function normText(s: string): string {
 }
 
 /**
+ * Značka verze s dvojitým kopákem v názvu: „(2x Bass Pedal)", „[2x Bass Pedal]",
+ * „(2x)", „(2x Bass)", „(2x Pedal)", „(2x Kick)"… (zápisy podle katalogu).
+ * Jen v závorkách, ať „12XU" a podobné názvy nespadnou mezi 2x verze.
+ */
+const TWO_X_RE = /\s*[([]\s*2\s*x(?:\s+(?:bass(?:\s+(?:pedals?|version))?|pedals?|kick))?(?:\s+expert\+?)?\s*[)\]]/i
+
+/** Je to 2x Bass Pedal verze? */
+export const hasTwoX = (s: string): boolean => TWO_X_RE.test(s)
+
+/**
+ * Název písně z knihovny doplněný o 2x značku ze jména složky. Převod Rock Band
+ * souboru (Onyx) značku ze song.ini vypustí, ale složka ji má (pojmenovaná
+ * podle katalogu) — bez toho by 2x verze v knihovně vypadala jako normální.
+ */
+export function titleWithTwoX(title: string, folderName: string): string {
+  return !hasTwoX(title) && hasTwoX(folderName) ? `${title} (2x)` : title
+}
+
+/**
  * Klíč „stejná píseň bez ohledu na verzi": `artist|title` (alfanum, lowercase).
  * Slouží k párování s knihovnou („In library") a k dedupu duplicit.
+ * 2x Bass Pedal verze je jiná píseň: značka (v jakémkoli zápisu) se z názvu
+ * vyjme a přidá jako `|2x`, takže „(2x Bass Pedal)" i „[2x]" dají stejný klíč.
  * POZOR: main `normKey` i renderer `songKey` MUSÍ vracet totéž — proto oba sem.
  */
 export function songKey(artist: string, title: string): string {
-  return `${normText(artist)}|${normText(title)}`
+  const twoX = hasTwoX(title)
+  return `${normText(artist)}|${normText(twoX ? title.replace(TWO_X_RE, ' ') : title)}${twoX ? '|2x' : ''}`
 }
 
 /** Pořadí nástrojů v podpisu obtížností (musí sedět s DIFF_KEYS v catalog.ts). */

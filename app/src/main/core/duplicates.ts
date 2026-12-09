@@ -16,7 +16,7 @@ import { songHashCached } from './playlists'
 
 /** Kolik písní hashovat najednou (viz `IO_CONCURRENCY` ve `filetype.ts`). */
 const HASH_CONCURRENCY = 8
-import { normText } from '../../shared/songid'
+import { songKey, titleWithTwoX } from '../../shared/songid'
 import type { DupExtras, DupGroup, DupSong } from '../../shared/types'
 
 const SONG_MARKERS = ['song.ini', 'notes.chart', 'notes.mid']
@@ -47,8 +47,6 @@ function detectExtras(entries: import('fs').Dirent[]): DupExtras {
   return ex
 }
 
-// Normalizace textu = sdílený `normText` (shared/songid.ts).
-const norm = normText
 
 function splitFolderName(name: string): { artist: string; title: string } {
   const d = name.indexOf(' - ')
@@ -94,7 +92,7 @@ export async function findDuplicates(scope?: string[]): Promise<DupGroup[]> {
       const meta = await readSongMeta(dir)
       const fallback = splitFolderName(basename(dir))
       // Hodnoty SYROVĚ (RichText v UI vykreslí tagy barevně); pro PÁROVÁNÍ se
-      // tagy stripují níž v klíči — jinak by norm() nechal „colororange…"
+      // tagy stripují níž v klíči — jinak by normalizace nechala „colororange…"
       // a otagovaná kopie by se nespárovala s čistou.
       const title = (meta.name || fallback.title || '').trim()
       if (title) {
@@ -126,7 +124,8 @@ export async function findDuplicates(scope?: string[]): Promise<DupGroup[]> {
   // Seskup podle umělec|název; unikáty vynech (nemají s čím být duplicitní).
   const byTitle = new Map<string, RawSong[]>()
   for (const s of all) {
-    const k = `${norm(stripRichTags(s.artist))}|${norm(stripRichTags(s.title))}`
+    // songKey: 2x Bass Pedal verze je jiná píseň (značku bere i ze jména složky).
+    const k = songKey(stripRichTags(s.artist), titleWithTwoX(stripRichTags(s.title), s.name))
     const arr = byTitle.get(k)
     if (arr) arr.push(s)
     else byTitle.set(k, [s])

@@ -23,7 +23,7 @@ import {
   renamePlaylist,
   songHashCached
 } from './playlists'
-import { songKey } from '../../shared/songid'
+import { songKey, titleWithTwoX } from '../../shared/songid'
 import { invalidateOwnedIndex } from './library'
 import { findDuplicates } from './duplicates'
 import { extractSng, isSngFile } from './sngextract'
@@ -772,7 +772,7 @@ export async function libFindExisting(srcRels: string[], destRelDir: string): Pr
     const d = name.indexOf(' - ')
     const artist = meta?.artist || (d > 0 ? name.slice(0, d) : '')
     const title = meta?.name || (d > 0 ? name.slice(d + 3) : name)
-    return songKey(stripTagsLite(artist), stripTagsLite(title))
+    return songKey(stripTagsLite(artist), titleWithTwoX(stripTagsLite(title), name))
   }
   const srcs: { rel: string; abs: string; name: string; key: string; size: number | null }[] = []
   for (const rel of srcRels) {

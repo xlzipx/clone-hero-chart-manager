@@ -164,7 +164,8 @@ function migrate(d: Database.Database): void {
   // NFD normalizaci diakritiky (Está → Esta) a unicode-aware letters (\p{L}),
   // aby písně s barevným artistem v song.ini a s accenty / kanji / cyrilicí
   // sedly na čisté klíče ze search API při „Hide owned".
-  const NORM_KEY_VERSION = '2'
+  // v3: 2x Bass Pedal verze má vlastní klíč (`|2x`), viz songKey.
+  const NORM_KEY_VERSION = '3'
   const metaGet = (k: string): string | undefined =>
     (d.prepare(`SELECT value v FROM meta WHERE key = ?`).get(k) as { v: string } | undefined)?.v
   const recomputeMerge = metaGet('merge_key_version') !== MERGE_KEY_VERSION

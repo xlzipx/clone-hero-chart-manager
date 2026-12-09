@@ -91,7 +91,11 @@ export function cleanSegment(s: string): string {
 }
 
 function substitute(seg: string, song: FolderTagSource): string {
-  return seg.replace(/\{(\w+)\}/g, (_m, tag: string) => tagValue(song, tag))
+  // Závorka jen s tagem, který je prázdný („({charter})" bez chartera), zmizí
+  // celá i s mezerou před ní — jinak by název končil prázdným „()".
+  return seg
+    .replace(/\s*[([]\s*\{(\w+)\}\s*[)\]]/g, (m, tag: string) => (tagValue(song, tag).trim() ? m : ''))
+    .replace(/\{(\w+)\}/g, (_m, tag: string) => tagValue(song, tag))
 }
 
 /**
