@@ -812,7 +812,7 @@ export function LibraryView(): JSX.Element {
     const list = items.filter((it) => {
       const info = infos[it.rel]
       if (needle) {
-        const hay = [it.name, info?.title, info?.artist, info?.album].filter(Boolean).map((s) => stripTags(s as string)).join(' ').toLowerCase()
+        const hay = [it.name, info?.title, info?.artist, info?.album, info?.charter].filter(Boolean).map((s) => stripTags(s as string)).join(' ').toLowerCase()
         if (!hay.includes(needle)) return false
       }
       if (filters.broken) return it.kind === 'broken'
@@ -1536,7 +1536,7 @@ export function LibraryView(): JSX.Element {
                 id="lv-q"
                 type="search"
                 placeholder="Filter…"
-                title="Filter this folder by name, title, artist or album (Ctrl+F)"
+                title="Filter this folder by name, title, artist, album or charter (Ctrl+F)"
                 value={q}
                 autoComplete="off"
                 onChange={(e) => setQ(e.target.value)}
@@ -1847,7 +1847,7 @@ export function LibraryView(): JSX.Element {
             <>
               <span />
               <span className="lv__hsorts">
-                {(['title', 'artist', 'album', 'length'] as SortKey[]).map((k) => {
+                {(['title', 'artist', 'album', 'length', 'charter'] as SortKey[]).map((k) => {
                   const label = SORTS.find((s) => s.id === k)?.label ?? k
                   return (
                     <button
