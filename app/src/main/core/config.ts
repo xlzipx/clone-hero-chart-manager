@@ -180,6 +180,7 @@ function defaults(): AppConfig {
     // Poslední volba databáze/systému + přepínačů v liště (obnoví se po restartu).
     database: 'rhythmverse',
     system: 'ch',
+    searchSort: null,
     hideOwned: false,
     directOnly: false,
     // Normalizace hlasitosti v přehrávači zapnutá — vyrovná pocitovou hlasitost

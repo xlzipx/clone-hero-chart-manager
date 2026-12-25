@@ -34,7 +34,7 @@ Everything it needs is bundled in the installer.
   <tr>
     <td width="50%" valign="top">
       <img alt="Searching charts with instrument and exact intensity filters" width="100%" src="docs/img/search.gif" />
-      <p><b>Search and download.</b> Both databases in one search bar, filters by instrument, intensity, difficulty, genre, year, charter and more, previews on the album art, one click into any folder.</p>
+      <p><b>Search and download.</b> Both databases in one search bar, filters by instrument, intensity, difficulty, genre, year, charter and more, previews on the album art, one click into any folder. Your sort choice and direction are remembered next time you open the app.</p>
     </td>
     <td width="50%" valign="top">
       <img alt="Browsing the Songs folder in My Library" width="100%" src="docs/img/library.gif" />
