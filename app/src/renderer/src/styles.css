@@ -2703,6 +2703,41 @@ textarea {
   gap: 4px;
   justify-self: center;
 }
+.pager__page-display {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pager__page-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pager__page-input {
+  min-width: 5ch;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.pager__page-input:focus {
+  border-color: var(--accent);
+}
+.pager__page-input::-webkit-inner-spin-button,
+.pager__page-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 .pgbtn,
 .pgnum {
   min-width: 32px;
@@ -6903,6 +6938,7 @@ textarea {
 .side-update:focus-visible,
 .side-update-card__btn:focus-visible,
 .suggest__item:focus-visible,
+.pager__page-display:focus-visible,
 .pgbtn:focus-visible,
 .pgnum:focus-visible,
 .dd__btn:focus-visible,
