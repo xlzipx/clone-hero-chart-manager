@@ -135,8 +135,9 @@ export async function readSongInfo(
     vocals: diff('diff_vocals'),
     keys: diff('diff_keys') ?? diff('diff_keys_real')
   }
-  // Nástroje, u kterých song.ini žádné diff_* nemá vůbec (starší převody mívají
-  // jen název a interpreta). Knihovna je pak doplní podle stop v souboru s notami.
+  // Nástroje bez kladné obtížnosti v song.ini (chybějící diff_* nebo hodnota <= 0).
+  // Knihovna je doplní jako nacharované bez teček jen tehdy, když je potvrdí
+  // stopy v souboru s notami.
   const unrated = (
     [
       ['guitar', ['diff_guitar']],
@@ -146,7 +147,7 @@ export async function readSongInfo(
       ['keys', ['diff_keys', 'diff_keys_real']]
     ] as const
   )
-    .filter(([, keys]) => keys.every((k) => g(k) === undefined))
+    .filter(([, keys]) => keys.every((k) => diff(k) === undefined))
     .map(([inst]) => inst)
   // Hodnoty jdou do UI SYROVĚ (vč. <color=…> tagů) — vykreslí je RichText
   // barevně jako hra. Editor metadat je stejně chce syrové.
