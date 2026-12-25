@@ -281,9 +281,9 @@ export function setConfig(patch: Partial<AppConfig>): AppConfig {
     ...patch,
     hotkeys: { ...current.hotkeys, ...(patch.hotkeys ?? {}) }
   }
+  cached = next
   const dir = app.getPath('userData')
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
   writeFileSync(configPath(), JSON.stringify(next, null, 2), 'utf-8')
-  cached = next
   return next
 }
