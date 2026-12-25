@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import bugIcon from '../assets/bug.webp'
 import { useStore } from '../store'
 import { rvReachablePages } from '../utils'
@@ -55,6 +56,91 @@ function pageList(current: number, total: number): (number | '…')[] {
     prev = n
   }
   return out
+}
+
+function PageJump({
+  page,
+  totalPages,
+  goToPage
+}: {
+  page: number
+  totalPages: number
+  goToPage: (page: number) => void
+}): JSX.Element {
+  const [pageDraft, setPageDraft] = useState<string | null>(null)
+  // Return keyboard users to the page button after Enter or Escape, not after tabbing away.
+  const restoreFocus = useRef(false)
+  const commitPage = (input: HTMLInputElement): void => {
+    const requestedPage = input.valueAsNumber
+    if (
+      !input.validity.valid ||
+      !Number.isInteger(requestedPage) ||
+      requestedPage < 1 ||
+      requestedPage > totalPages ||
+      requestedPage === page
+    ) {
+      return
+    }
+    goToPage(requestedPage)
+  }
+  const onPageInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      restoreFocus.current = true
+      setPageDraft(null)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      commitPage(event.currentTarget)
+      restoreFocus.current = true
+      setPageDraft(null)
+    }
+  }
+
+  return pageDraft === null ? (
+    <button
+      type="button"
+      className="pager__page-display"
+      ref={(button) => {
+        // Restore focus when the button remounts so keyboard users keep their place.
+        if (button && restoreFocus.current) {
+          restoreFocus.current = false
+          button.focus()
+        }
+      }}
+      aria-label={`Go to page ${page} of ${totalPages}`}
+      onClick={() => setPageDraft(String(page))}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.stopPropagation()
+      }}
+    >
+      Page {page} / {totalPages}
+    </button>
+  ) : (
+    <span className="pager__page-edit">
+      <span>Page</span>
+      <input
+        className="pager__page-input"
+        style={{ width: `calc(${Math.max(2, String(totalPages).length) + 1}ch + 10px)` }}
+        type="number"
+        min={1}
+        max={totalPages}
+        step={1}
+        required
+        autoFocus
+        aria-label={`Page number, 1 to ${totalPages}`}
+        value={pageDraft}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setPageDraft(event.target.value)}
+        onBlur={(event) => {
+          commitPage(event.currentTarget)
+          setPageDraft(null)
+        }}
+        onKeyDown={onPageInputKeyDown}
+      />
+      <span>/ {totalPages}</span>
+    </span>
+  )
 }
 
 export function Pager({
@@ -124,7 +210,12 @@ export function Pager({
         <span>
           {deep ? (
             <>
-              Page {page} / {totalPages} · {matchTotal} matches
+              <PageJump
+                page={page}
+                totalPages={totalPages}
+                goToPage={goToPage}
+              />
+              {' · '}{matchTotal} matches
               {deepLoading
                 ? ` · scanning ${deepScannedPages}/${deepTotalPages}…`
                 : deepCapHit
@@ -133,7 +224,12 @@ export function Pager({
             </>
           ) : (
             <>
-              Page {page} / {totalPages} · {resultCount || totalFiltered} results
+              <PageJump
+                page={page}
+                totalPages={totalPages}
+                goToPage={goToPage}
+              />
+              {' · '}{resultCount || totalFiltered} results
               {instrumentFilters.length > 0 ? ` · ${visibleCount} shown` : ''}
             </>
           )}
