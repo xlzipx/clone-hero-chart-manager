@@ -1977,9 +1977,7 @@ export const useStore = create<AppState>((set, get) => {
       }
     }
     set(patch as Partial<AppState>)
-    void get().saveConfig({ database: d, ...(revert ? { searchSort: null } : {}) }).catch((e) => {
-      set({ error: `Could not save the database preference: ${userMsg(e)}` })
-    })
+    void get().saveConfig({ database: d, ...(revert ? { searchSort: null } : {}) })
   },
   setSystem: (s) => {
     // Číselník filtrů (žánry/roky/délky) je pro každý systém jiný → vynutit
@@ -2108,16 +2106,12 @@ export const useStore = create<AppState>((set, get) => {
     // výchozí (Title→A-Z, Downloads→nejvíc první…); šipkou ho pak lze přepnout.
     set({ sort: s, sortDir: SORT_DEFAULT_DIR[s], sortTouched: true, selectedIndex: -1, page: 1 })
     void get().doSearch(1)
-    void get().saveConfig({ searchSort: { key: s, dir: SORT_DEFAULT_DIR[s] } }).catch((e) => {
-      set({ error: `Could not save the sort preference: ${userMsg(e)}` })
-    })
+    void get().saveConfig({ searchSort: { key: s, dir: SORT_DEFAULT_DIR[s] } })
   },
   setSortDir: (d) => {
     set({ sortDir: d, sortTouched: true, selectedIndex: -1, page: 1 })
     void get().doSearch(1)
-    void get().saveConfig({ searchSort: { key: get().sort, dir: d } }).catch((e) => {
-      set({ error: `Could not save the sort preference: ${userMsg(e)}` })
-    })
+    void get().saveConfig({ searchSort: { key: get().sort, dir: d } })
   },
   surpriseMe: async () => {
     get().stopPreview()
@@ -2741,6 +2735,9 @@ export const useStore = create<AppState>((set, get) => {
 
   loadConfig: async () => {
     const config = await window.api.getConfig()
+    const searchSort = config.database === 'enchor' && config.searchSort?.key === 'downloads'
+      ? null
+      : config.searchSort
     // Obnov poslední volbu databáze/systému (uloženou z minula). Běží PŘED
     // úvodním doSearch, takže se rovnou načte správný katalog.
     set({
@@ -2748,9 +2745,9 @@ export const useStore = create<AppState>((set, get) => {
       records: config.recordsPerPage,
       database: config.database ?? 'rhythmverse',
       system: config.system ?? 'ch',
-      sort: config.searchSort?.key ?? 'newest',
-      sortDir: config.searchSort?.dir ?? SORT_DEFAULT_DIR.newest,
-      sortTouched: config.searchSort != null,
+      sort: searchSort?.key ?? 'newest',
+      sortDir: searchSort?.dir ?? SORT_DEFAULT_DIR.newest,
+      sortTouched: searchSort != null,
       hideOwned: config.hideOwned ?? false,
       directOnly: config.directOnly ?? false,
       player: { ...get().player, normalize: config.normalizeLoudness ?? true }
