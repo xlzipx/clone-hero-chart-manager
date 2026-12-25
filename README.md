@@ -38,7 +38,7 @@ Everything it needs is bundled in the installer.
     </td>
     <td width="50%" valign="top">
       <img alt="Browsing the Songs folder in My Library" width="100%" src="docs/img/library.gif" />
-      <p><b>My Library.</b> Your Songs folder with album art, difficulties and the real chart audio. Sort, filter, rename, move and clean up, including folders outside Songs.</p>
+      <p><b>My Library.</b> Your Songs folder with album art, difficulties and the real chart audio. Sort by charter or search for a charter's name, filter, rename, move and clean up, including folders outside Songs.</p>
     </td>
   </tr>
   <tr>
