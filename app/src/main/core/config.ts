@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { homedir } from 'os'
 import { dirname, join } from 'path'
 import { DEFAULT_FOLDER_TEMPLATE } from '../../shared/foldertemplate'
-import type { AppConfig } from '../../shared/types'
+import { SORT_DEFAULT_DIR } from '../../shared/types'
+import type { AppConfig, SortKey } from '../../shared/types'
 import { cloneHeroArtifactName, isLinux, isMac, onyxBinaryName, sevenZipBinaryName } from './platform'
 
 let cached: AppConfig | null = null
@@ -180,6 +181,7 @@ function defaults(): AppConfig {
     // Poslední volba databáze/systému + přepínačů v liště (obnoví se po restartu).
     database: 'rhythmverse',
     system: 'ch',
+    searchSort: null,
     hideOwned: false,
     directOnly: false,
     // Normalizace hlasitosti v přehrávači zapnutá — vyrovná pocitovou hlasitost
@@ -234,6 +236,23 @@ function defaults(): AppConfig {
   }
 }
 
+function normalizeSearchSort(value: unknown, database: AppConfig['database']): AppConfig['searchSort'] {
+  if (value == null) return null
+  if (
+    typeof value === 'object' &&
+    'key' in value &&
+    typeof value.key === 'string' &&
+    Object.prototype.hasOwnProperty.call(SORT_DEFAULT_DIR, value.key) &&
+    'dir' in value &&
+    (value.dir === 'asc' || value.dir === 'desc')
+  ) {
+    if (database === 'enchor' && value.key === 'downloads') return null
+    return { key: value.key as SortKey, dir: value.dir }
+  }
+  console.warn('[config] Invalid Search sort; using the default.')
+  return null
+}
+
 export function getConfig(): AppConfig {
   if (cached) return cached
   const def = defaults()
@@ -250,6 +269,7 @@ export function getConfig(): AppConfig {
   } catch {
     result = def
   }
+  result.searchSort = normalizeSearchSort(result.searchSort, result.database)
   cached = result
   return result
 }
@@ -280,9 +300,10 @@ export function setConfig(patch: Partial<AppConfig>): AppConfig {
     ...patch,
     hotkeys: { ...current.hotkeys, ...(patch.hotkeys ?? {}) }
   }
-  cached = next
+  next.searchSort = normalizeSearchSort(next.searchSort, next.database)
   const dir = app.getPath('userData')
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
   writeFileSync(configPath(), JSON.stringify(next, null, 2), 'utf-8')
+  cached = next
   return next
 }

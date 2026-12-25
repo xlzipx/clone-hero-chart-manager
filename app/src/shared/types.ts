@@ -321,6 +321,8 @@ export interface AppConfig {
   /** Poslední zvolená databáze a systém — obnoví se po restartu appky. */
   database: Database
   system: RhythmVerseSystem
+  /** Poslední řazení výsledků Search; null = výchozí Added sestupně. */
+  searchSort: { key: SortKey; dir: SortDir } | null
   /** Poslední stav přepínačů „Hide owned" / „Direct downloads only" (v liště výsledků). */
   hideOwned: boolean
   directOnly: boolean

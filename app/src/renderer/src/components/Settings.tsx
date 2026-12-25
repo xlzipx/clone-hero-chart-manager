@@ -1032,6 +1032,7 @@ export function Settings(): JSX.Element | null {
                         try {
                           if (await window.api.settingsImport()) {
                             await loadConfig()
+                            void useStore.getState().doSearch(1)
                             void useStore.getState().loadOwnedKeys() // knihovna se mohla změnit
                             flash('Settings restored.')
                           }
@@ -1057,6 +1058,7 @@ export function Settings(): JSX.Element | null {
                     onClick={async () => {
                       if (await window.api.settingsReset()) {
                         await loadConfig()
+                        void useStore.getState().doSearch(1)
                         flash('Settings reset to defaults.')
                       }
                     }}
